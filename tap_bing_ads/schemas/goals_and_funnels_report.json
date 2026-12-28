@@ -195,6 +195,24 @@
         "null",
         "number"
       ]
+    },
+    "Channel": {
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "MarketingObjective": {
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "SubChannel": {
+      "type": [
+        "null",
+        "string"
+      ]
     }
   }
 }

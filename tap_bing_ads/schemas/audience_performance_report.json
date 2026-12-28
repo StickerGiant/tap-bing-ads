@@ -363,6 +363,36 @@
         "null",
         "integer"
       ]
+    },
+    "AssetGroupId": {
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "AssetGroupName": {
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "Channel": {
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "MarketingObjective": {
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "SubChannel": {
+      "type": [
+        "null",
+        "string"
+      ]
     }
   }
 }

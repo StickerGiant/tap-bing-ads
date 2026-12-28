@@ -36,9 +36,19 @@ CAMPAIGN_BASE_URL = "https://campaign.api.bingads.microsoft.com/CampaignManageme
 CUSTOMER_BASE_URL = "https://clientcenter.api.bingads.microsoft.com/CustomerManagement/v13"
 REPORTING_BASE_URL = "https://reporting.api.bingads.microsoft.com/Reporting/v13"
 
-# OAuth endpoints
-OAUTH_TOKEN_URL = "https://login.microsoftonline.com/common/oauth2/v2.0/token"
+# OAuth endpoints. The tenant segment comes from the optional `tenant` config
+# key: an app registered as single-tenant must use its own tenant id (or
+# domain), since /common only serves multi-tenant apps.
+OAUTH_TOKEN_URL_TEMPLATE = "https://login.microsoftonline.com/{tenant}/oauth2/v2.0/token"
+DEFAULT_TENANT = "common"
+OAUTH_TOKEN_URL = OAUTH_TOKEN_URL_TEMPLATE.format(tenant=DEFAULT_TENANT)
 OAUTH_SCOPE = "https://ads.microsoft.com/msads.manage offline_access"
+
+
+def get_token_url(config: Mapping[str, Any]) -> str:
+    """Token endpoint for the configured tenant (default: common)."""
+    tenant = str(config.get("tenant") or "").strip() or DEFAULT_TENANT
+    return OAUTH_TOKEN_URL_TEMPLATE.format(tenant=tenant)
 
 
 def raise_for_error(response: requests.Response) -> None:
@@ -153,7 +163,7 @@ class Client:
         }
 
         try:
-            resp = self._session.post(OAUTH_TOKEN_URL, data=payload, timeout=30)
+            resp = self._session.post(get_token_url(self.config), data=payload, timeout=30)
         except Exception as exc:
             raise OAuthTokenError(f"Failed to contact OAuth token endpoint: {exc}") from exc
 

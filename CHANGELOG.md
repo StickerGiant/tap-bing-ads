@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.0.0-sg.1 (StickerGiant fork, unreleased)
+  * Report streams emit an md5 `_sg_key` over the catalog's `table-key-properties` and key on it, so loaders can upsert (ported from the SOAP fork; same hash).
+  * Optional `tenant` config key for the OAuth token endpoint (default `common`).
+  * `campaigns`, `ad_groups` and `ads` are FULL_TABLE and sync for every configured account. Upstream only synced them for accounts whose `LastModifiedTime` passed the accounts bookmark, which dropped accounts last modified before `start_date` and, with several accounts, accounts processed after a more recently modified one.
+  * `ad_groups.CampaignId` and `ads.AdGroupId` restored alongside upstream's `campaign_id` / `ad_group_id`.
+  * Restored schema fields the SOAP version emitted but the static REST schemas dropped: report `Channel`, `MarketingObjective`, `SubChannel` (and `AssetGroupId`, `AssetGroupName` on the audience report); `ads` `Path1`, `Path2`, `Domain`, `TitlePart1-3`, `TextPart2` and others; 18 `campaigns`, 11 `ad_groups` and 2 `accounts` fields. Types are those the SOAP version emitted, in the REST JSON shape. Not restored (REST shape uncertain): `ads.VerifiedTrackingSettings`, `accounts.TaxCertificate`.
+  * `FullTableStream` works as a child stream (accepts `parent_obj`, builds the request, applies `modify_object`) and no longer writes a SCHEMA message per parent.
+
 ## 3.0.0
   * Migrated Microsoft Advertising (Bing Ads) from SOAP SDK to REST API, removing SDK dependency.[#133](https://github.com/singer-io/tap-bing-ads/pull/133)
   * Refactored the Microsoft Advertising integration.

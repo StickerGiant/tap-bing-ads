@@ -2,7 +2,7 @@
 from typing import Dict, Iterator, Optional
 import singer
 from tap_bing_ads.client import CAMPAIGN_BASE_URL
-from tap_bing_ads.streams.abstracts import IncrementalStream
+from tap_bing_ads.streams.abstracts import FullTableStream
 
 LOGGER = singer.get_logger()
 
@@ -18,12 +18,14 @@ AD_TYPES = [
 ]
 
 
-class Ads(IncrementalStream):
+class Ads(FullTableStream):
     tap_stream_id = "ads"
     key_properties = ["Id", "ad_group_id", "campaign_id", "account_id"]
-    replication_method = "INCREMENTAL"
-    replication_keys = ["ad_groups_LastModifiedTime"]
-    valid_replication_keys = ["ad_groups_LastModifiedTime"]
+    # FULL_TABLE: the API has no modified-since filter, so every run re-reads
+    # everything. The parent's LastModifiedTime is still copied onto each record.
+    replication_method = "FULL_TABLE"
+    replication_keys = []
+    valid_replication_keys = []
     parent = "ad_groups"
     children = []
     path = "Ads/QueryByAdGroupId"
@@ -54,5 +56,7 @@ class Ads(IncrementalStream):
         record["account_id"] = parent_obj.get("account_id", "") if parent_obj else ""
         record["campaign_id"] = parent_obj.get("campaign_id", "") if parent_obj else ""
         record["ad_group_id"] = parent_obj.get("Id", "") if parent_obj else ""
+        # Same value under the fork's earlier PascalCase name, which downstream models use.
+        record["AdGroupId"] = parent_obj.get("Id") if parent_obj else None
         record["ad_groups_LastModifiedTime"] = parent_obj.get("campaigns_LastModifiedTime") if parent_obj else ""
         return super().modify_object(record, parent_obj)

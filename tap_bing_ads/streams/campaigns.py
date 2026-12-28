@@ -2,19 +2,21 @@
 from typing import Dict, Optional
 import singer
 from tap_bing_ads.client import CAMPAIGN_BASE_URL
-from tap_bing_ads.streams.abstracts import IncrementalStream
+from tap_bing_ads.streams.abstracts import FullTableStream
 
 LOGGER = singer.get_logger()
 
 CAMPAIGN_TYPES = "Search, Shopping, DynamicSearchAds, Audience"
 
 
-class Campaigns(IncrementalStream):
+class Campaigns(FullTableStream):
     tap_stream_id = "campaigns"
     key_properties = ["Id", "account_id"]
-    replication_method = "INCREMENTAL"
-    replication_keys = ["accounts_LastModifiedTime"]
-    valid_replication_keys = ["accounts_LastModifiedTime"]
+    # FULL_TABLE: the API has no modified-since filter, so every run re-reads
+    # everything. The parent's LastModifiedTime is still copied onto each record.
+    replication_method = "FULL_TABLE"
+    replication_keys = []
+    valid_replication_keys = []
     parent = "accounts"
     children = ["ad_groups"]
     data_key = "Campaigns"

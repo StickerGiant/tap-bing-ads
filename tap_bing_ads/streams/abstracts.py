@@ -1,4 +1,6 @@
+import copy
 import csv
+import hashlib
 import io
 import time
 from abc import ABC, abstractmethod
@@ -39,6 +41,26 @@ DEFAULT_CONVERSION_WINDOW = -30
 
 # Fields added by the tap (not from API) — excluded from report column requests
 SDC_FIELDS = ["_sdc_report_datetime"]
+
+# Surrogate key column for report streams whose catalog names a natural grain
+# through table-key-properties (see BaseReport and surrogate_key).
+SURROGATE_KEY = "_sg_key"
+
+
+def surrogate_key(row: Dict, natural_key: List[str]) -> str:
+    """Stable md5 over the ordered, null-coalesced natural-key values of a report row.
+
+    Report streams have no single natural primary key, and many natural-grain
+    columns (Goal/GoalType, PostalCode, County, ...) are frequently NULL, so they
+    cannot form a database PRIMARY KEY directly. Hashing them yields one
+    always-non-null column a loader can upsert on. Deterministic across runs, so
+    re-pulling the same (day, cell) overwrites rather than appends.
+
+    Keep this byte-for-byte stable: changing it re-keys every row already loaded.
+    """
+    joined = "|".join(
+        "" if row.get(col) is None else str(row.get(col)) for col in natural_key)
+    return hashlib.md5(joined.encode("utf-8")).hexdigest()
 
 
 class BaseStream(ABC):
@@ -266,8 +288,12 @@ class IncrementalStream(BaseStream):
                     if record_bookmark > current_max_bookmark_date:
                         current_max_bookmark_date = record_bookmark
 
-                    for child in self.child_to_sync:
-                        child.sync(state, transformer, parent_obj=record)
+                # Children are synced for every parent record, not only for the ones
+                # that pass this stream's bookmark: a parent's own modification time
+                # says nothing about whether its children changed (an account that was
+                # last edited before start_date still has live campaigns).
+                for child in self.child_to_sync:
+                    child.sync(state, transformer, parent_obj=record)
 
         if current_max_bookmark_date and current_max_bookmark_date != bookmark_date:
             self.write_bookmark(state, self.tap_stream_id, value=current_max_bookmark_date)
@@ -283,21 +309,30 @@ class FullTableStream(BaseStream):
     replication_method = "FULL_TABLE"
     replication_keys = []
 
-    def sync(self, state: Dict, transformer: Transformer, parent_record: Optional[Dict] = None, **kwargs) -> int:
-        self.write_schema()
+    def sync(self, state: Dict, transformer: Transformer, parent_obj: Optional[Dict] = None, **kwargs) -> int:
+        # Parents call children with parent_obj=; parent_record= is the old keyword.
+        if parent_obj is None:
+            parent_obj = kwargs.get("parent_record")
+
+        # The schema is written once up front by sync.write_schema, not once per parent.
+        self.url_endpoint = self.get_url_endpoint(parent_obj)
+        self.update_params(state=state, parent_obj=parent_obj)
+        self.update_data_payload(parent_obj=parent_obj)
 
         count = 0
         with metrics.record_counter(self.tap_stream_id) as counter:
-            for record in self.get_records(parent_record):
+            for record in self.get_records(parent_obj=parent_obj):
+                record = self.modify_object(record, parent_obj)
                 transformed = transformer.transform(record, self.schema, self.metadata)
                 if self.is_selected():
                     write_record(self.tap_stream_id, transformed)
                     counter.increment()
                     count += 1
 
-                # Pass raw record to children so injected context fields (_account_id, etc.) are preserved
+                # Pass the raw record to children so injected context fields
+                # (account_id, campaign_id, ...) are preserved
                 for child in self.child_to_sync:
-                    child.sync(state, transformer, parent_record=record)
+                    child.sync(state, transformer, parent_obj=record)
 
         return count
 
@@ -316,10 +351,10 @@ class BaseReport(ABC):
     tap_stream_id: str = ""
     report_name: str = ""
 
-    # Reports are append-only streams — each run downloads a fresh date-windowed
-    # snapshot and writes all rows without upsert logic.  There is no natural
-    # primary key that uniquely identifies a row across runs, so key_properties
-    # is intentionally empty.
+    # Reports have no natural primary key that uniquely identifies a row across
+    # runs, so by default key_properties is empty and loaders append. When the
+    # catalog names a natural grain via table-key-properties (e.g. Meltano
+    # `metadata`), the instance keys on a md5 surrogate of it instead (see __init__).
     key_properties: List[str] = []
     replication_method: str = "FULL_TABLE"
     replication_keys: List[str] = []
@@ -342,11 +377,24 @@ class BaseReport(ABC):
         self.schema = catalog_entry.schema.to_dict() if catalog_entry else {}
         self.metadata = metadata.to_map(catalog_entry.metadata) if catalog_entry else {}
 
+        # The catalog's table-key-properties names the natural grain. We don't key
+        # on those columns directly (several are frequently NULL and a database
+        # PRIMARY KEY forbids nulls); we emit one md5 surrogate over them and key
+        # on that, so the loader can upsert. No grain defined -> append.
+        self.natural_key: List[str] = list(
+            metadata.get(self.metadata, (), "table-key-properties") or [])
+        if self.natural_key:
+            self.key_properties = [SURROGATE_KEY]
+
     def is_selected(self) -> bool:
         return metadata.get(self.metadata, (), "selected")
 
     def write_schema(self) -> None:
-        write_schema(self.tap_stream_id, self.schema, self.key_properties)
+        schema = self.schema
+        if self.natural_key:
+            schema = copy.deepcopy(schema)
+            schema.setdefault("properties", {})[SURROGATE_KEY] = {"type": "string"}
+        write_schema(self.tap_stream_id, schema, self.key_properties)
 
     def check_access(self) -> bool:
         """
@@ -386,7 +434,7 @@ class BaseReport(ABC):
         """Return selected columns for the report (excludes SDC metadata fields)."""
         selected = []
         for prop in self.schema.get("properties", {}):
-            if prop in SDC_FIELDS:
+            if prop in SDC_FIELDS or prop == SURROGATE_KEY:
                 continue
             inclusion = metadata.get(self.metadata, ("properties", prop), "inclusion")
             is_selected = metadata.get(self.metadata, ("properties", prop), "selected")
@@ -521,6 +569,8 @@ class BaseReport(ABC):
                             row = {k.strip(): v.strip() for k, v in row.items() if k}
                             row["_sdc_report_datetime"] = report_time
                             self._type_row(row)
+                            if self.natural_key:
+                                row[SURROGATE_KEY] = surrogate_key(row, self.natural_key)
                             write_record(stream_name, row)
                             counter.increment()
                             count += 1
@@ -589,6 +639,14 @@ class BaseReport(ABC):
         if not columns:
             LOGGER.warning("No columns selected for %s — skipping.", self.tap_stream_id)
             return 0
+
+        unrequested_key_columns = [c for c in self.natural_key if c not in columns]
+        if unrequested_key_columns:
+            LOGGER.warning(
+                "%s: table-key-properties columns %s are not selected; they hash as empty "
+                "values in %s, so rows that differ only in them will collide.",
+                self.tap_stream_id, unrequested_key_columns, SURROGATE_KEY,
+            )
 
         # Check that at least one metric column is present
         from tap_bing_ads.reports import METRIC_COLUMNS

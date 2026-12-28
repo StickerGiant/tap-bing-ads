@@ -74,7 +74,8 @@ Create a `config.json` file with the following keys:
   "end_date": "2024-12-31T00:00:00Z",
   "report_max_days": 30,
   "conversion_window": -30,
-  "request_timeout": 300
+  "request_timeout": 300,
+  "tenant": "common"
 }
 ```
 
@@ -91,6 +92,7 @@ Create a `config.json` file with the following keys:
 | `report_max_days` | No | Max days per report request window (default: `30`) |
 | `conversion_window` | No | Days back from today to re-sync for conversion attribution (default: `-30`) |
 | `request_timeout` | No | HTTP request timeout in seconds (default: `300`) |
+| `tenant` | No | Microsoft Entra tenant (id or domain) for the OAuth token endpoint (default: `common`). A single-tenant app registration needs its own tenant here. |
 
 ---
 
@@ -116,18 +118,20 @@ tap-bing-ads -c config.json --catalog catalog.json --state state.json
 
 ### Core Entity Streams
 
-These streams use the Microsoft Advertising Customer Management and Campaign Management REST APIs. They are synced incrementally using the `LastModifiedTime` field.
+These streams use the Microsoft Advertising Customer Management and Campaign Management REST APIs. `accounts` is synced incrementally on `LastModifiedTime`. `campaigns`, `ad_groups` and `ads` are full table: the API has no modified-since filter, and a parent's `LastModifiedTime` does not change when its children do.
 
 | Stream | Tap Stream ID | Primary Keys | Replication Key | API |
 |--------|---------------|--------------|-----------------|-----|
 | Accounts | `accounts` | `Id` | `LastModifiedTime` | [Customer Management](https://learn.microsoft.com/en-us/advertising/customer-management-service/getaccount?view=bingads-13&tabs=prod&pivots=rest) |
-| Campaigns | `campaigns` | `Id`, `account_id` | `accounts_LastModifiedTime` | [Campaign Management](https://learn.microsoft.com/en-us/advertising/campaign-management-service/getcampaignsbyaccountid?view=bingads-13&tabs=prod&pivots=rest) |
-| Ad Groups | `ad_groups` | `Id`, `account_id`, `campaign_id` | `campaigns_LastModifiedTime` | [Campaign Management](https://learn.microsoft.com/en-us/advertising/campaign-management-service/getadgroupsbycampaignid?view=bingads-13&tabs=prod&pivots=rest) |
-| Ads | `ads` | `Id`, `account_id`, `ad_group_id` | `ad_groups_LastModifiedTime` | [Campaign Management](https://learn.microsoft.com/en-us/advertising/campaign-management-service/getadsbyadgroupid?view=bingads-13&tabs=prod&pivots=rest) |
+| Campaigns | `campaigns` | `Id`, `account_id` | — | [Campaign Management](https://learn.microsoft.com/en-us/advertising/campaign-management-service/getcampaignsbyaccountid?view=bingads-13&tabs=prod&pivots=rest) |
+| Ad Groups | `ad_groups` | `Id`, `account_id`, `campaign_id` | — | [Campaign Management](https://learn.microsoft.com/en-us/advertising/campaign-management-service/getadgroupsbycampaignid?view=bingads-13&tabs=prod&pivots=rest) |
+| Ads | `ads` | `Id`, `account_id`, `campaign_id`, `ad_group_id` | — | [Campaign Management](https://learn.microsoft.com/en-us/advertising/campaign-management-service/getadsbyadgroupid?view=bingads-13&tabs=prod&pivots=rest) |
 
 **Hierarchy:** `accounts → campaigns → ad_groups → ads`
 
-Child streams are driven by their parent — selecting `ad_groups` will automatically sync `accounts` and `campaigns` first.
+Child streams are driven by their parent — selecting `ad_groups` will automatically sync `accounts` and `campaigns` first. Children are synced for every configured account, whether or not the account record itself passes the `accounts` bookmark.
+
+The API omits parent ids, so the tap adds them: `account_id`, `campaign_id` and `ad_group_id` (strings), plus `ad_groups.CampaignId` and `ads.AdGroupId` (integers, the names earlier versions of this fork used).
 
 ---
 
@@ -260,10 +264,20 @@ Each field in the Singer catalog carries a `fieldExclusions` metadata key listin
 | Stream type | Method | Bookmark field |
 |-------------|--------|----------------|
 | `accounts` | INCREMENTAL | `LastModifiedTime` |
-| `campaigns` | INCREMENTAL | `accounts_LastModifiedTime` |
-| `ad_groups` | INCREMENTAL | `campaigns_LastModifiedTime` |
-| `ads` | INCREMENTAL | `ad_groups_LastModifiedTime` |
+| `campaigns` | FULL_TABLE | — |
+| `ad_groups` | FULL_TABLE | — |
+| `ads` | FULL_TABLE | — |
 | All report streams | INCREMENTAL | `TimePeriod` (per account) |
+
+### Report surrogate key
+
+Report streams have no primary key, so loaders append. To upsert instead, name the report's natural grain in the catalog's `table-key-properties` (with Meltano, under `metadata:`). The tap then adds a `_sg_key` column, the md5 of the ordered, null-coalesced values of those columns, and declares it as the stream's key. The grain columns themselves often hold NULLs, so they can't be a primary key directly. Select every grain column, or rows that differ only in an unselected one will collide.
+
+```yaml
+metadata:
+  geographic_performance_report:
+    table-key-properties: [TimePeriod, AccountId, CampaignId, AdGroupId, Country, ...]
+```
 
 ---
 

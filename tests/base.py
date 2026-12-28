@@ -109,24 +109,24 @@ class BingAdsBaseTest(BaseCase):
                 cls.REPLICATION_KEYS: { "LastModifiedTime" },
                 cls.OBEYS_START_DATE: False
             },
+            # campaigns, ad_groups and ads are FULL_TABLE: the API has no
+            # modified-since filter, and a parent's LastModifiedTime does not
+            # change when its children do.
             "campaigns": {
                 cls.PRIMARY_KEYS: { "Id", "account_id" },
-                cls.REPLICATION_METHOD: cls.INCREMENTAL,
-                cls.REPLICATION_KEYS: { "accounts_LastModifiedTime" },
+                cls.REPLICATION_METHOD: "FULL_TABLE",
                 cls.OBEYS_START_DATE: False,
                 cls.PARENT_TAP_STREAM_ID: "accounts"
             },
             "ad_groups": {
                 cls.PRIMARY_KEYS: { "Id", "account_id", "campaign_id" },
-                cls.REPLICATION_METHOD: cls.INCREMENTAL,
-                cls.REPLICATION_KEYS: { "campaigns_LastModifiedTime" },
+                cls.REPLICATION_METHOD: "FULL_TABLE",
                 cls.OBEYS_START_DATE: False,
                 cls.PARENT_TAP_STREAM_ID: "campaigns"
             },
             "ads": {
                 cls.PRIMARY_KEYS: { "Id", "account_id", "campaign_id", "ad_group_id" },
-                cls.REPLICATION_METHOD: cls.INCREMENTAL,
-                cls.REPLICATION_KEYS: { "ad_groups_LastModifiedTime" },
+                cls.REPLICATION_METHOD: "FULL_TABLE",
                 cls.OBEYS_START_DATE: False,
                 cls.PARENT_TAP_STREAM_ID: "ad_groups"
             },

@@ -278,6 +278,166 @@
           }
         }
       }
+    },
+    "AdGroupType": {
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "AdScheduleUseSearcherTimeZone": {
+      "type": [
+        "null",
+        "boolean"
+      ]
+    },
+    "CampaignId": {
+      "type": [
+        "null",
+        "integer"
+      ]
+    },
+    "CommissionRate": {
+      "type": [
+        "null",
+        "object"
+      ],
+      "properties": {
+        "RateAmount": {
+          "type": [
+            "null",
+            "object"
+          ],
+          "properties": {
+            "Amount": {
+              "type": [
+                "null",
+                "number"
+              ]
+            }
+          }
+        },
+        "Type": {
+          "type": [
+            "null",
+            "string"
+          ]
+        }
+      }
+    },
+    "CpmBid": {
+      "type": [
+        "null",
+        "object"
+      ],
+      "properties": {
+        "Amount": {
+          "type": [
+            "null",
+            "number"
+          ]
+        }
+      }
+    },
+    "CpvBid": {
+      "type": [
+        "null",
+        "object"
+      ],
+      "properties": {
+        "Amount": {
+          "type": [
+            "null",
+            "number"
+          ]
+        }
+      }
+    },
+    "FrequencyCapSettings": {
+      "type": [
+        "null",
+        "array"
+      ],
+      "items": {
+        "type": [
+          "null",
+          "object"
+        ],
+        "properties": {
+          "CapValue": {
+            "type": [
+              "null",
+              "integer"
+            ]
+          },
+          "TimeGranularity": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      }
+    },
+    "McpaBid": {
+      "type": [
+        "null",
+        "object"
+      ],
+      "properties": {
+        "Amount": {
+          "type": [
+            "null",
+            "number"
+          ]
+        }
+      }
+    },
+    "MultimediaAdsBidAdjustment": {
+      "type": [
+        "null",
+        "integer"
+      ]
+    },
+    "PercentCpcBid": {
+      "type": [
+        "null",
+        "object"
+      ],
+      "properties": {
+        "RateAmount": {
+          "type": [
+            "null",
+            "object"
+          ],
+          "properties": {
+            "Amount": {
+              "type": [
+                "null",
+                "number"
+              ]
+            }
+          }
+        },
+        "Type": {
+          "type": [
+            "null",
+            "string"
+          ]
+        }
+      }
+    },
+    "UseOptimizedTargeting": {
+      "type": [
+        "null",
+        "boolean"
+      ]
+    },
+    "UsePredictiveTargeting": {
+      "type": [
+        "null",
+        "boolean"
+      ]
     }
   }
 }

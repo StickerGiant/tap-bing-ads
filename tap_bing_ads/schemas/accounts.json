@@ -237,6 +237,18 @@
                 "null",
                 "string"
             ]
+        },
+        "AccountMode": {
+            "type": [
+                "null",
+                "string"
+            ]
+        },
+        "ParentCustomerNumber": {
+            "type": [
+                "null",
+                "string"
+            ]
         }
     }
 }
