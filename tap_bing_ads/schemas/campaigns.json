@@ -1,0 +1,1070 @@
+{
+  "type": "object",
+  "properties": {
+    "Id": {
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "account_id": {
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "accounts_LastModifiedTime": {
+      "type": [
+        "null",
+        "string"
+      ],
+      "format": "date-time"
+    },
+    "Name": {
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "Status": {
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "CampaignType": {
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "SubType": {
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "BudgetType": {
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "BudgetId": {
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "DailyBudget": {
+      "type": [
+        "null",
+        "number"
+      ]
+    },
+    "AudienceAdsBidAdjustment": {
+      "type": [
+        "null",
+        "integer"
+      ]
+    },
+    "BiddingScheme": {
+      "type": [
+        "null",
+        "object"
+      ],
+      "properties": {
+        "Type": {
+          "type": [
+            "null",
+            "string"
+          ]
+        }
+      }
+    },
+    "ExperimentId": {
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "FinalUrlSuffix": {
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "ForwardCompatibilityMap": {
+      "type": [
+        "null",
+        "array"
+      ],
+      "items": {
+        "type": [
+          "null",
+          "object"
+        ]
+      }
+    },
+    "Languages": {
+      "type": [
+        "null",
+        "array"
+      ],
+      "items": {
+        "type": [
+          "null",
+          "string"
+        ]
+      }
+    },
+    "Settings": {
+      "type": [
+        "null",
+        "array"
+      ],
+      "items": {
+        "type": [
+          "null",
+          "object"
+        ]
+      }
+    },
+    "TimeZone": {
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "TrackingUrlTemplate": {
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "UrlCustomParameters": {
+      "type": [
+        "null",
+        "object"
+      ],
+      "properties": {
+        "Parameters": {
+          "type": [
+            "null",
+            "array"
+          ],
+          "items": {
+            "type": [
+              "null",
+              "object"
+            ],
+            "properties": {
+              "Key": {
+                "type": [
+                  "null",
+                  "string"
+                ]
+              },
+              "Value": {
+                "type": [
+                  "null",
+                  "string"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "AdScheduleUseSearcherTimeZone": {
+      "type": [
+        "null",
+        "boolean"
+      ]
+    },
+    "BidStrategyId": {
+      "type": [
+        "null",
+        "integer"
+      ]
+    },
+    "BidStrategyScope": {
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "BrandColor": {
+      "type": [
+        "null",
+        "array"
+      ],
+      "items": {
+        "type": [
+          "null",
+          "object"
+        ],
+        "properties": {
+          "Asset": {
+            "type": [
+              "null",
+              "object"
+            ],
+            "properties": {
+              "CropHeight": {
+                "type": [
+                  "null",
+                  "integer"
+                ]
+              },
+              "CropWidth": {
+                "type": [
+                  "null",
+                  "integer"
+                ]
+              },
+              "CropX": {
+                "type": [
+                  "null",
+                  "integer"
+                ]
+              },
+              "CropY": {
+                "type": [
+                  "null",
+                  "integer"
+                ]
+              },
+              "CroppingType": {
+                "type": [
+                  "null",
+                  "string"
+                ]
+              },
+              "Excluded": {
+                "type": [
+                  "null",
+                  "boolean"
+                ]
+              },
+              "Id": {
+                "type": [
+                  "null",
+                  "integer"
+                ]
+              },
+              "Name": {
+                "type": [
+                  "null",
+                  "string"
+                ]
+              },
+              "SubType": {
+                "type": [
+                  "null",
+                  "string"
+                ]
+              },
+              "TargetHeight": {
+                "type": [
+                  "null",
+                  "integer"
+                ]
+              },
+              "TargetWidth": {
+                "type": [
+                  "null",
+                  "integer"
+                ]
+              },
+              "Type": {
+                "type": [
+                  "null",
+                  "string"
+                ]
+              },
+              "ThumbnailImage": {
+                "type": [
+                  "null",
+                  "object"
+                ],
+                "properties": {
+                  "CropHeight": {
+                    "type": [
+                      "null",
+                      "integer"
+                    ]
+                  },
+                  "CropWidth": {
+                    "type": [
+                      "null",
+                      "integer"
+                    ]
+                  },
+                  "CropX": {
+                    "type": [
+                      "null",
+                      "integer"
+                    ]
+                  },
+                  "CropY": {
+                    "type": [
+                      "null",
+                      "integer"
+                    ]
+                  },
+                  "CroppingType": {
+                    "type": [
+                      "null",
+                      "string"
+                    ]
+                  },
+                  "Excluded": {
+                    "type": [
+                      "null",
+                      "boolean"
+                    ]
+                  },
+                  "Id": {
+                    "type": [
+                      "null",
+                      "integer"
+                    ]
+                  },
+                  "Name": {
+                    "type": [
+                      "null",
+                      "string"
+                    ]
+                  },
+                  "SubType": {
+                    "type": [
+                      "null",
+                      "string"
+                    ]
+                  },
+                  "TargetHeight": {
+                    "type": [
+                      "null",
+                      "integer"
+                    ]
+                  },
+                  "TargetWidth": {
+                    "type": [
+                      "null",
+                      "integer"
+                    ]
+                  },
+                  "Type": {
+                    "type": [
+                      "null",
+                      "string"
+                    ]
+                  }
+                }
+              },
+              "Text": {
+                "type": [
+                  "null",
+                  "string"
+                ]
+              }
+            }
+          },
+          "AssetPerformanceLabel": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "EditorialStatus": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "PinnedField": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      }
+    },
+    "BrandLogo": {
+      "type": [
+        "null",
+        "array"
+      ],
+      "items": {
+        "type": [
+          "null",
+          "object"
+        ],
+        "properties": {
+          "Asset": {
+            "type": [
+              "null",
+              "object"
+            ],
+            "properties": {
+              "CropHeight": {
+                "type": [
+                  "null",
+                  "integer"
+                ]
+              },
+              "CropWidth": {
+                "type": [
+                  "null",
+                  "integer"
+                ]
+              },
+              "CropX": {
+                "type": [
+                  "null",
+                  "integer"
+                ]
+              },
+              "CropY": {
+                "type": [
+                  "null",
+                  "integer"
+                ]
+              },
+              "CroppingType": {
+                "type": [
+                  "null",
+                  "string"
+                ]
+              },
+              "Excluded": {
+                "type": [
+                  "null",
+                  "boolean"
+                ]
+              },
+              "Id": {
+                "type": [
+                  "null",
+                  "integer"
+                ]
+              },
+              "Name": {
+                "type": [
+                  "null",
+                  "string"
+                ]
+              },
+              "SubType": {
+                "type": [
+                  "null",
+                  "string"
+                ]
+              },
+              "TargetHeight": {
+                "type": [
+                  "null",
+                  "integer"
+                ]
+              },
+              "TargetWidth": {
+                "type": [
+                  "null",
+                  "integer"
+                ]
+              },
+              "Type": {
+                "type": [
+                  "null",
+                  "string"
+                ]
+              },
+              "ThumbnailImage": {
+                "type": [
+                  "null",
+                  "object"
+                ],
+                "properties": {
+                  "CropHeight": {
+                    "type": [
+                      "null",
+                      "integer"
+                    ]
+                  },
+                  "CropWidth": {
+                    "type": [
+                      "null",
+                      "integer"
+                    ]
+                  },
+                  "CropX": {
+                    "type": [
+                      "null",
+                      "integer"
+                    ]
+                  },
+                  "CropY": {
+                    "type": [
+                      "null",
+                      "integer"
+                    ]
+                  },
+                  "CroppingType": {
+                    "type": [
+                      "null",
+                      "string"
+                    ]
+                  },
+                  "Excluded": {
+                    "type": [
+                      "null",
+                      "boolean"
+                    ]
+                  },
+                  "Id": {
+                    "type": [
+                      "null",
+                      "integer"
+                    ]
+                  },
+                  "Name": {
+                    "type": [
+                      "null",
+                      "string"
+                    ]
+                  },
+                  "SubType": {
+                    "type": [
+                      "null",
+                      "string"
+                    ]
+                  },
+                  "TargetHeight": {
+                    "type": [
+                      "null",
+                      "integer"
+                    ]
+                  },
+                  "TargetWidth": {
+                    "type": [
+                      "null",
+                      "integer"
+                    ]
+                  },
+                  "Type": {
+                    "type": [
+                      "null",
+                      "string"
+                    ]
+                  }
+                }
+              },
+              "Text": {
+                "type": [
+                  "null",
+                  "string"
+                ]
+              }
+            }
+          },
+          "AssetPerformanceLabel": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "EditorialStatus": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "PinnedField": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      }
+    },
+    "BusinessName": {
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "DealIds": {
+      "type": [
+        "null",
+        "array"
+      ],
+      "items": {
+        "type": [
+          "null",
+          "integer"
+        ]
+      }
+    },
+    "EndDate": {
+      "type": [
+        "null",
+        "string"
+      ],
+      "format": "date-time"
+    },
+    "GoalIds": {
+      "type": [
+        "null",
+        "array"
+      ],
+      "items": {
+        "type": [
+          "null",
+          "integer"
+        ]
+      }
+    },
+    "IsDealCampaign": {
+      "type": [
+        "null",
+        "boolean"
+      ]
+    },
+    "IsPolitical": {
+      "type": [
+        "null",
+        "boolean"
+      ]
+    },
+    "MarketingObjective": {
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "MessagingRestrictions": {
+      "type": [
+        "null",
+        "array"
+      ],
+      "items": {
+        "type": [
+          "null",
+          "object"
+        ],
+        "properties": {
+          "Asset": {
+            "type": [
+              "null",
+              "object"
+            ],
+            "properties": {
+              "CropHeight": {
+                "type": [
+                  "null",
+                  "integer"
+                ]
+              },
+              "CropWidth": {
+                "type": [
+                  "null",
+                  "integer"
+                ]
+              },
+              "CropX": {
+                "type": [
+                  "null",
+                  "integer"
+                ]
+              },
+              "CropY": {
+                "type": [
+                  "null",
+                  "integer"
+                ]
+              },
+              "CroppingType": {
+                "type": [
+                  "null",
+                  "string"
+                ]
+              },
+              "Excluded": {
+                "type": [
+                  "null",
+                  "boolean"
+                ]
+              },
+              "Id": {
+                "type": [
+                  "null",
+                  "integer"
+                ]
+              },
+              "Name": {
+                "type": [
+                  "null",
+                  "string"
+                ]
+              },
+              "SubType": {
+                "type": [
+                  "null",
+                  "string"
+                ]
+              },
+              "TargetHeight": {
+                "type": [
+                  "null",
+                  "integer"
+                ]
+              },
+              "TargetWidth": {
+                "type": [
+                  "null",
+                  "integer"
+                ]
+              },
+              "Type": {
+                "type": [
+                  "null",
+                  "string"
+                ]
+              },
+              "ThumbnailImage": {
+                "type": [
+                  "null",
+                  "object"
+                ],
+                "properties": {
+                  "CropHeight": {
+                    "type": [
+                      "null",
+                      "integer"
+                    ]
+                  },
+                  "CropWidth": {
+                    "type": [
+                      "null",
+                      "integer"
+                    ]
+                  },
+                  "CropX": {
+                    "type": [
+                      "null",
+                      "integer"
+                    ]
+                  },
+                  "CropY": {
+                    "type": [
+                      "null",
+                      "integer"
+                    ]
+                  },
+                  "CroppingType": {
+                    "type": [
+                      "null",
+                      "string"
+                    ]
+                  },
+                  "Excluded": {
+                    "type": [
+                      "null",
+                      "boolean"
+                    ]
+                  },
+                  "Id": {
+                    "type": [
+                      "null",
+                      "integer"
+                    ]
+                  },
+                  "Name": {
+                    "type": [
+                      "null",
+                      "string"
+                    ]
+                  },
+                  "SubType": {
+                    "type": [
+                      "null",
+                      "string"
+                    ]
+                  },
+                  "TargetHeight": {
+                    "type": [
+                      "null",
+                      "integer"
+                    ]
+                  },
+                  "TargetWidth": {
+                    "type": [
+                      "null",
+                      "integer"
+                    ]
+                  },
+                  "Type": {
+                    "type": [
+                      "null",
+                      "string"
+                    ]
+                  }
+                }
+              },
+              "Text": {
+                "type": [
+                  "null",
+                  "string"
+                ]
+              }
+            }
+          },
+          "AssetPerformanceLabel": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "EditorialStatus": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "PinnedField": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      }
+    },
+    "MultimediaAdsBidAdjustment": {
+      "type": [
+        "null",
+        "integer"
+      ]
+    },
+    "PrivacyStatus": {
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "StartDate": {
+      "type": [
+        "null",
+        "string"
+      ],
+      "format": "date-time"
+    },
+    "TermExclusions": {
+      "type": [
+        "null",
+        "array"
+      ],
+      "items": {
+        "type": [
+          "null",
+          "object"
+        ],
+        "properties": {
+          "Asset": {
+            "type": [
+              "null",
+              "object"
+            ],
+            "properties": {
+              "CropHeight": {
+                "type": [
+                  "null",
+                  "integer"
+                ]
+              },
+              "CropWidth": {
+                "type": [
+                  "null",
+                  "integer"
+                ]
+              },
+              "CropX": {
+                "type": [
+                  "null",
+                  "integer"
+                ]
+              },
+              "CropY": {
+                "type": [
+                  "null",
+                  "integer"
+                ]
+              },
+              "CroppingType": {
+                "type": [
+                  "null",
+                  "string"
+                ]
+              },
+              "Excluded": {
+                "type": [
+                  "null",
+                  "boolean"
+                ]
+              },
+              "Id": {
+                "type": [
+                  "null",
+                  "integer"
+                ]
+              },
+              "Name": {
+                "type": [
+                  "null",
+                  "string"
+                ]
+              },
+              "SubType": {
+                "type": [
+                  "null",
+                  "string"
+                ]
+              },
+              "TargetHeight": {
+                "type": [
+                  "null",
+                  "integer"
+                ]
+              },
+              "TargetWidth": {
+                "type": [
+                  "null",
+                  "integer"
+                ]
+              },
+              "Type": {
+                "type": [
+                  "null",
+                  "string"
+                ]
+              },
+              "ThumbnailImage": {
+                "type": [
+                  "null",
+                  "object"
+                ],
+                "properties": {
+                  "CropHeight": {
+                    "type": [
+                      "null",
+                      "integer"
+                    ]
+                  },
+                  "CropWidth": {
+                    "type": [
+                      "null",
+                      "integer"
+                    ]
+                  },
+                  "CropX": {
+                    "type": [
+                      "null",
+                      "integer"
+                    ]
+                  },
+                  "CropY": {
+                    "type": [
+                      "null",
+                      "integer"
+                    ]
+                  },
+                  "CroppingType": {
+                    "type": [
+                      "null",
+                      "string"
+                    ]
+                  },
+                  "Excluded": {
+                    "type": [
+                      "null",
+                      "boolean"
+                    ]
+                  },
+                  "Id": {
+                    "type": [
+                      "null",
+                      "integer"
+                    ]
+                  },
+                  "Name": {
+                    "type": [
+                      "null",
+                      "string"
+                    ]
+                  },
+                  "SubType": {
+                    "type": [
+                      "null",
+                      "string"
+                    ]
+                  },
+                  "TargetHeight": {
+                    "type": [
+                      "null",
+                      "integer"
+                    ]
+                  },
+                  "TargetWidth": {
+                    "type": [
+                      "null",
+                      "integer"
+                    ]
+                  },
+                  "Type": {
+                    "type": [
+                      "null",
+                      "string"
+                    ]
+                  }
+                }
+              },
+              "Text": {
+                "type": [
+                  "null",
+                  "string"
+                ]
+              }
+            }
+          },
+          "AssetPerformanceLabel": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "EditorialStatus": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "PinnedField": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      }
+    },
+    "UseCampaignLevelDates": {
+      "type": [
+        "null",
+        "boolean"
+      ]
+    }
+  }
+}
