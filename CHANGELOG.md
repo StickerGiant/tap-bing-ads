@@ -7,6 +7,9 @@
   * `ad_groups.CampaignId` and `ads.AdGroupId` restored alongside upstream's `campaign_id` / `ad_group_id`.
   * Restored schema fields the SOAP version emitted but the static REST schemas dropped: report `Channel`, `MarketingObjective`, `SubChannel` (and `AssetGroupId`, `AssetGroupName` on the audience report); `ads` `Path1`, `Path2`, `Domain`, `TitlePart1-3`, `TextPart2` and others; 18 `campaigns`, 11 `ad_groups` and 2 `accounts` fields. Types are those the SOAP version emitted, in the REST JSON shape. Not restored (REST shape uncertain): `ads.VerifiedTrackingSettings`, `accounts.TaxCertificate`.
   * `FullTableStream` works as a child stream (accepts `parent_obj`, builds the request, applies `modify_object`) and no longer writes a SCHEMA message per parent.
+  * Report failures no longer lose data silently. A report with `Status: Error` is retried once with a new request, then fails the sync; upstream skipped the window, kept the failed request id in state and polled it again for every later window and run. A polling timeout fails the sync instead of counting as an empty report. In both cases the date bookmark stays at the last loaded window. A saved request id is resumed only for the window it was made for.
+  * HTTP 429 (after `Retry-After`) and 5xx responses are retried: upstream raised them outside the back-off loop, so only network errors were retried. Report downloads retry 429 / 5xx too, and their signed URLs are kept out of error messages.
+  * Removed the `setuptools==70.3.0` requirement the SOAP fork carried (it conflicted with upstream's `setuptools==83.0.0`, so installation failed) and the SOAP-era `test_parent_ids.py` (covered by `test_child_sync.py`).
 
 ## 3.0.0
   * Migrated Microsoft Advertising (Bing Ads) from SOAP SDK to REST API, removing SDK dependency.[#133](https://github.com/singer-io/tap-bing-ads/pull/133)

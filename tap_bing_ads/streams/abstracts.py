@@ -26,6 +26,7 @@ from tap_bing_ads.exceptions import (
     BingAdsNoMeasureSelected,
     BingAdsInvalidFieldSelection,
     BingAdsReportError,
+    BingAdsReportTimeoutError,
     BingAdsForbiddenError
 )
 
@@ -519,7 +520,10 @@ class BaseReport(ABC):
         Poll until the report is ready.
 
         Returns the download URL on success or None when there is no data.
-        Raises BingAdsReportError on Error status.
+        Raises BingAdsReportError on Error status and BingAdsReportTimeoutError
+        when the report is not ready after MAX_REPORT_POLLS polls: a timeout is
+        not an empty report, and treating it as one would advance the date
+        bookmark past a window that was never loaded.
         """
         url = f"{REPORTING_BASE_URL}/{self.report_poll_path}"
         with metrics.job_timer("generate_report"):
@@ -544,15 +548,17 @@ class BaseReport(ABC):
                         or status_obj.get("reportDownloadUrl")
                     )
                 if attempt == MAX_REPORT_POLLS:
-                    LOGGER.warning("Report polling timed out: %s", self.report_name)
-                    return None
+                    break
 
                 LOGGER.info(
                     "Report %s: status=%s, poll %d/%d. Sleeping %ss.",
                     self.report_name, status, attempt, MAX_REPORT_POLLS, REPORT_POLL_SLEEP
                 )
                 time.sleep(REPORT_POLL_SLEEP)
-        return None
+        raise BingAdsReportTimeoutError(
+            f"Report {self.report_name} (id={request_id}) was not ready after "
+            f"{MAX_REPORT_POLLS} polls."
+        )
 
     def _stream_report_csv(
         self, stream_name: str, download_url: str, report_time: str, sdc_fields: Dict
@@ -658,6 +664,7 @@ class BaseReport(ABC):
 
         total = 0
         current_start = start_date
+        retried_start = None
         while current_start <= end_date:
             current_end = min(current_start.shift(days=report_max_days), end_date)
             try:
@@ -679,10 +686,51 @@ class BaseReport(ABC):
                 LOGGER.warning(str(exc))
                 break
             except BingAdsReportError as exc:
-                LOGGER.warning("Report error for %s: %s — skipping interval.", self.tap_stream_id, exc)
-                current_start = current_end.shift(days=1)
+                # Never skip a failed window: later windows would advance the
+                # date bookmark past it, and outside the conversion window it
+                # would never be re-pulled. Retry once with a new request (the
+                # failed one was cleared from state), then fail the sync with
+                # the bookmark still at this window, so the next run retries it.
+                if retried_start == current_start:
+                    raise BingAdsReportError(
+                        f"Report {self.report_name} failed twice for account {account_id}, "
+                        f"{current_start.date()} to {current_end.date()}: {exc}. The date "
+                        "bookmark was not advanced; the next run retries this window."
+                    ) from exc
+                LOGGER.warning(
+                    "Report error for %s (account %s, %s to %s): %s — retrying the window "
+                    "with a new report request.",
+                    self.tap_stream_id, account_id, current_start.date(), current_end.date(), exc
+                )
+                retried_start = current_start
 
         return total
+
+    @staticmethod
+    def _report_window(start_date: arrow.Arrow, end_date: arrow.Arrow) -> str:
+        return f"{start_date.date()}/{end_date.date()}"
+
+    def _new_report_request(
+        self,
+        state: Dict,
+        state_key: str,
+        account_id: str,
+        columns: List[str],
+        start_date: arrow.Arrow,
+        end_date: arrow.Arrow,
+    ) -> str:
+        """Submit a report request and save its id and window in state."""
+        body = self._build_report_request(account_id, columns, start_date, end_date)
+        request_id = self._submit_report(account_id, body)
+        write_bookmark(state, state_key, "request_id", request_id)
+        write_bookmark(state, state_key, "request_window", self._report_window(start_date, end_date))
+        write_state(state)
+        return request_id
+
+    @staticmethod
+    def _clear_report_request(state: Dict, state_key: str) -> None:
+        write_bookmark(state, state_key, "request_id", None)
+        write_bookmark(state, state_key, "request_window", None)
 
     def _sync_interval(
         self,
@@ -697,13 +745,22 @@ class BaseReport(ABC):
         self.write_schema()
         report_time = arrow.now().isoformat()
 
-        # Resume from saved request id if available
+        # Resume a request saved by an interrupted run, but only for the same
+        # window: windows are recomputed every run (bookmark, conversion window,
+        # today), and a request for other dates would load those dates under
+        # this window's bookmark.
         request_id = get_bookmark(state, state_key, "request_id")
+        saved_window = get_bookmark(state, state_key, "request_window")
+        if request_id and saved_window != self._report_window(start_date, end_date):
+            LOGGER.info(
+                "Not resuming saved report request %s (window %s) for %s to %s.",
+                request_id, saved_window, start_date.date(), end_date.date()
+            )
+            request_id = None
         if not request_id:
-            body = self._build_report_request(account_id, columns, start_date, end_date)
-            request_id = self._submit_report(account_id, body)
-            write_bookmark(state, state_key, "request_id", request_id)
-            write_state(state)
+            request_id = self._new_report_request(
+                state, state_key, account_id, columns, start_date, end_date
+            )
 
         LOGGER.info(
             "Polling report %s (account=%s, %s to %s, id=%s)",
@@ -711,20 +768,25 @@ class BaseReport(ABC):
         )
 
         try:
-            download_url = self._poll_report(account_id, request_id)
-        except BingAdsReportError:
-            # API-level error — re-raise immediately, do not regenerate
-            raise
-        except Exception as exc:
-            # Network/connection error or expired request ID — regenerate once
-            LOGGER.info("Regenerating report request after transient poll error: %s", exc)
-            body = self._build_report_request(account_id, columns, start_date, end_date)
-            request_id = self._submit_report(account_id, body)
-            write_bookmark(state, state_key, "request_id", request_id)
+            try:
+                download_url = self._poll_report(account_id, request_id)
+            except (BingAdsReportError, BingAdsReportTimeoutError):
+                raise
+            except Exception as exc:
+                # Network/connection error or expired request ID — regenerate once
+                LOGGER.info("Regenerating report request after transient poll error: %s", exc)
+                request_id = self._new_report_request(
+                    state, state_key, account_id, columns, start_date, end_date
+                )
+                download_url = self._poll_report(account_id, request_id)
+        except (BingAdsReportError, BingAdsReportTimeoutError):
+            # A failed or timed-out request must not be polled again by a later
+            # window or run: clear it before the error propagates.
+            self._clear_report_request(state, state_key)
             write_state(state)
-            download_url = self._poll_report(account_id, request_id)
+            raise
 
-        write_bookmark(state, state_key, "request_id", None)
+        self._clear_report_request(state, state_key)
 
         count = 0
         if download_url:

@@ -29,7 +29,7 @@
 - Streams unauthorized (HTTP 403) streams are silently excluded from the catalog during discovery instead of failing.
 - Asynchronous report generation with polling and CSV download.
 - Configurable date windows and conversion window for reports.
-- Automatic retry with back-off on rate limits (HTTP 429) and transient server errors.
+- Automatic retry on rate limits (HTTP 429, waiting for the `Retry-After` header) and transient server errors (5xx, exponential back-off), up to 5 tries per request; report downloads retry 429 / 5xx too.
 
 ---
 
@@ -177,15 +177,16 @@ Report streams follow a 3-step async flow:
 
 **Date windowing:** The full date range (`start_date` → `end_date`) is split into windows of `report_max_days` days. Each window generates one report request. The `conversion_window` setting extends lookback from today by that many days to re-fetch recently attributed conversions.
 
-**Request ID resumption:** If a sync is interrupted, the `ReportRequestId` is stored in state. On the next run the tap resumes polling the existing request instead of submitting a new one.
+**Request ID resumption:** If a sync is interrupted, the `ReportRequestId` is stored in state with its window (`request_id`, `request_window`). On the next run the tap resumes polling the existing request instead of submitting a new one, but only for the same window. A failed or timed-out request is cleared from state.
 
-**Timeout:** If polling exceeds ~2 hours the tap logs a warning, skips the window, and continues to the next one.
+**Timeout:** If polling exceeds ~2 hours the tap raises `BingAdsReportTimeoutError` and the sync fails, with the date bookmark left at the last loaded window, so the next run retries the window. (Upstream counted a timeout as an empty report and advanced the bookmark past it.)
 
 **Error handling:**
 
 | Condition | Behaviour |
 |-----------|-----------|
-| `Status: Error` from poll | Raises `BingAdsReportError` — window is skipped |
+| `Status: Error` from poll | `BingAdsReportError` — the window is retried once with a new request, then the sync fails without advancing the date bookmark |
+| Report not ready after ~2 hours | `BingAdsReportTimeoutError` — the sync fails without advancing the date bookmark |
 | Date range outside API retention | `BingAdsInvalidDateRangeEnd` — window is skipped |
 | No metric column selected | `BingAdsNoMeasureSelected` — stream is skipped |
 | Mutually exclusive fields selected | `BingAdsInvalidFieldSelection` — stream is skipped |

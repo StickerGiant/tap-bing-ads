@@ -68,6 +68,15 @@ class BingAdsReportError(BingAdsError):
     pass
 
 
+class BingAdsReportTimeoutError(BingAdsError):
+    """Raised when a report is still not ready after MAX_REPORT_POLLS polls.
+
+    Deliberately not a BingAdsReportError: a timeout must fail the sync with
+    the date bookmark left where it was, not count as an empty report.
+    """
+    pass
+
+
 class BingAdsInvalidDateRangeEnd(BingAdsError):
     """Raised when report date range end is outside data retention window."""
     pass

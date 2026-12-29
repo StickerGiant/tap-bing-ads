@@ -16,7 +16,6 @@ setup(
         'setuptools==83.0.0',
         'singer-python==6.8.0',
         'backoff==2.2.1',
-        'setuptools==70.3.0',    
     ],
     extras_require={
         'test': [

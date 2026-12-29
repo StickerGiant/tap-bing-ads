@@ -107,6 +107,25 @@ def _get_retry_after(exception_info) -> int:
     return 60
 
 
+def _log_retry(details) -> None:
+    """backoff on_backoff handler: say what is retried, why, and after how long."""
+    args = details.get("args") or ()
+    method, url = (args[1], args[2]) if len(args) >= 3 else ("", "")
+    LOGGER.info(
+        "Retry #%d of %s %s in %.0fs after: %s",
+        details.get("tries", 0), method, url, details.get("wait") or 0, details.get("exception"),
+    )
+
+
+def _is_rate_limit(exc: Exception) -> bool:
+    return isinstance(exc, BingAdsRateLimitError)
+
+
+def _url_without_query(url: str) -> str:
+    """Report download URLs carry a signed query string: keep it out of logs."""
+    return url.split("?", 1)[0]
+
+
 class Client:
     """
     REST HTTP client for the Microsoft Advertising API.
@@ -221,15 +240,6 @@ class Client:
     # HTTP request with retry/backoff
     # ------------------------------------------------------------------
 
-    @backoff.on_exception(
-        backoff.expo,
-        (BingAdsBackoffError, ConnectionError, Timeout, ChunkedEncodingError),
-        max_tries=5,
-        factor=2,
-        on_backoff=lambda details: LOGGER.info(
-            "Backoff retry #%d for %s", details["tries"], details.get("args")
-        ),
-    )
     def _execute_request(
         self,
         method: str,
@@ -254,6 +264,47 @@ class Client:
         )
         return resp
 
+    # 429 waits for the server's Retry-After (inner decorator); 5xx and network
+    # errors back off exponentially (outer decorator, which leaves 429 to the
+    # inner one). Status codes are turned into exceptions inside these loops:
+    # raised after them, as before, a 429 or 5xx was never retried.
+    @backoff.on_exception(
+        backoff.expo,
+        (BingAdsBackoffError, ConnectionError, Timeout, ChunkedEncodingError),
+        giveup=_is_rate_limit,
+        max_tries=5,
+        factor=2,
+        on_backoff=_log_retry,
+    )
+    @backoff.on_exception(
+        backoff.runtime,
+        BingAdsRateLimitError,
+        value=_get_retry_after,
+        jitter=None,
+        max_tries=5,
+        on_backoff=_log_retry,
+    )
+    def _send_request(
+        self,
+        method: str,
+        url: str,
+        params: Optional[Dict] = None,
+        json_body: Optional[Dict] = None,
+        account_id: Optional[str] = None,
+    ) -> requests.Response:
+        """One API call: refresh the token and repeat once on 401, then raise
+        a typed exception for any error status."""
+        with metrics.http_request_timer(url):
+            resp = self._execute_request(method, url, params, json_body, account_id)
+
+        if resp.status_code == 401:
+            LOGGER.warning("Received 401 — refreshing access token and retrying.")
+            self._refresh_access_token()
+            with metrics.http_request_timer(url):
+                resp = self._execute_request(method, url, params, json_body, account_id)
+        raise_for_error(resp)
+        return resp
+
     def make_request(
         self,
         method: str,
@@ -274,18 +325,9 @@ class Client:
             account_id: When provided, sets the CustomerAccountId header.
 
         Returns the parsed JSON body (dict), or {} for 204 responses.
+        Retries 429 (after Retry-After), 5xx and network errors up to 5 tries.
         """
-        with metrics.http_request_timer(url):
-            resp = self._execute_request(method, url, params, json_body, account_id)
-
-        # Refresh token and retry once on 401
-        if resp.status_code == 401:
-            LOGGER.warning("Received 401 — refreshing access token and retrying.")
-            self._refresh_access_token()
-            with metrics.http_request_timer(url):
-                resp = self._execute_request(method, url, params, json_body, account_id)
-                LOGGER.info(resp.json())
-        raise_for_error(resp)
+        resp = self._send_request(method, url, params, json_body, account_id)
 
         if resp.status_code == 204:
             return {}
@@ -304,17 +346,28 @@ class Client:
 
     @backoff.on_exception(
         backoff.constant,
-        (ConnectionError, Timeout),
+        (BingAdsBackoffError, ConnectionError, Timeout, ChunkedEncodingError),
         max_tries=5,
         interval=10,
+        on_backoff=lambda details: LOGGER.info(
+            "Retry #%d of report download after: %s", details.get("tries", 0), details.get("exception")
+        ),
     )
     def download_file(self, url: str) -> bytes:
-        """Download a binary file (e.g. report ZIP) from the given URL."""
+        """Download a binary file (e.g. report ZIP) from the given URL.
+        Retries 429, 5xx and network errors up to 5 tries."""
         with metrics.http_request_timer("download_report"):
             resp = self._session.get(url, timeout=self.request_timeout)
 
+        if resp.status_code == 429 or 500 <= resp.status_code < 600:
+            raise BingAdsBackoffError(
+                f"Failed to download report file. HTTP {resp.status_code}: "
+                f"{_url_without_query(url)}",
+                resp,
+            )
         if resp.status_code != 200:
             raise BingAdsError(
-                f"Failed to download report file. HTTP {resp.status_code}: {url}"
+                f"Failed to download report file. HTTP {resp.status_code}: "
+                f"{_url_without_query(url)}"
             )
         return resp.content

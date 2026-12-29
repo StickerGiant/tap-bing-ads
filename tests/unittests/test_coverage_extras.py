@@ -858,16 +858,18 @@ class TestBaseReportSync(unittest.TestCase):
 
     @patch("tap_bing_ads.streams.abstracts.write_state")
     @patch("tap_bing_ads.streams.abstracts.write_bookmark")
-    def test_report_error_is_skipped(self, mock_wb, mock_ws):
+    def test_report_error_is_retried_once_then_fails(self, mock_wb, mock_ws):
+        """A failed window is retried once, then fails the sync instead of being skipped."""
         from tap_bing_ads.exceptions import BingAdsReportError
         stream = self._make_stream()
         config = {**DEFAULT_CONFIG, "report_max_days": 30, "conversion_window": -30}
         with patch.object(stream, "get_selected_columns",
                           return_value=["TimePeriod", "AccountId", "Clicks"]), \
              patch.object(stream, "_sync_interval",
-                          side_effect=BingAdsReportError("report failed")):
-            result = stream.sync({}, "67890", config)
-        self.assertEqual(result, 0)
+                          side_effect=BingAdsReportError("report failed")) as mock_interval:
+            with self.assertRaises(BingAdsReportError):
+                stream.sync({}, "67890", config)
+        self.assertEqual(mock_interval.call_count, 2)
 
     @patch("tap_bing_ads.streams.abstracts.write_state")
     @patch("tap_bing_ads.streams.abstracts.write_bookmark")
@@ -884,10 +886,10 @@ class TestBaseReportSync(unittest.TestCase):
 
 
 class TestBaseReportPollTimeout(unittest.TestCase):
-    """_poll_report returns None when MAX_REPORT_POLLS is reached."""
+    """_poll_report raises when MAX_REPORT_POLLS is reached (a timeout is not "no data")."""
 
     @patch("time.sleep")
-    def test_returns_none_on_timeout(self, mock_sleep):
+    def test_raises_on_timeout(self, mock_sleep):
         from tap_bing_ads.streams.campaign_performance_report import CampaignPerformanceReport
         from tap_bing_ads.streams.abstracts import MAX_REPORT_POLLS
         client = _mock_client()
@@ -897,9 +899,11 @@ class TestBaseReportPollTimeout(unittest.TestCase):
         client.make_request.return_value = {
             "ReportRequestStatus": {"Status": "Pending"}
         }
+        from tap_bing_ads.exceptions import BingAdsReportTimeoutError
         with patch("tap_bing_ads.streams.abstracts.MAX_REPORT_POLLS", 2):
-            result = stream._poll_report("67890", "req-123")
-        self.assertIsNone(result)
+            with self.assertRaises(BingAdsReportTimeoutError):
+                stream._poll_report("67890", "req-123")
+        self.assertEqual(client.make_request.call_count, 2)
 
 
 class TestBaseReportSyncInterval(unittest.TestCase):
@@ -951,11 +955,12 @@ class TestBaseReportSyncInterval(unittest.TestCase):
     @patch("tap_bing_ads.streams.abstracts.write_bookmark")
     @patch("tap_bing_ads.streams.abstracts.write_schema")
     def test_sync_interval_resumes_from_bookmark(self, mock_ws, mock_wb, mock_wst):
-        """When request_id is in state, submit is skipped."""
+        """When request_id is in state for the same window, submit is skipped."""
         stream = self._make_stream()
         import singer
         state = {}
         singer.write_bookmark(state, "67890_campaign", "request_id", "saved-req")
+        singer.write_bookmark(state, "67890_campaign", "request_window", "2024-01-01/2024-01-01")
         with patch.object(stream, "_submit_report") as mock_sub, \
              patch.object(stream, "_poll_report", return_value=None):
             stream._sync_interval(
@@ -1291,18 +1296,19 @@ class TestBaseReportIsSelected(unittest.TestCase):
 
 
 class TestPollReportEmptyLoop(unittest.TestCase):
-    """Cover line 502 (return None after for loop when loop runs 0 iterations)."""
+    """A poll loop that runs 0 iterations ends in the timeout error, not None."""
 
     @patch("time.sleep")
-    def test_poll_returns_none_when_zero_polls(self, mock_sleep):
+    def test_poll_raises_timeout_when_zero_polls(self, mock_sleep):
         from tap_bing_ads.streams.campaign_performance_report import CampaignPerformanceReport
         entry = _make_report_entry(CampaignPerformanceReport)
         client = _mock_client()
         stream = CampaignPerformanceReport(client, entry)
         # With MAX_REPORT_POLLS=0, range(1, 1) is empty → falls through to `return None`
+        from tap_bing_ads.exceptions import BingAdsReportTimeoutError
         with patch("tap_bing_ads.streams.abstracts.MAX_REPORT_POLLS", 0):
-            result = stream._poll_report("67890", "req-0")
-        self.assertIsNone(result)
+            with self.assertRaises(BingAdsReportTimeoutError):
+                stream._poll_report("67890", "req-0")
         mock_sleep.assert_not_called()
 
 
